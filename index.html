@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><title>Minesweeper Scenic</title>
+<style>
+body{
+  margin:0;font-family:sans-serif;
+  /* Sky with clouds */
+  background:linear-gradient(#87ceeb 0%,#b0e0e6 40%,#98fb98 100%);
+  min-height:100vh;
+}
+#start,#lose{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.6);z-index:9;opacity:0;pointer-events:none;transition:opacity .6s
+}
+#start.show,#lose.show{opacity:1;pointer-events:auto}
+#start h1,#lose h1{font-size:3em;margin-bottom:1em}
+#lose h1{color:#b22222;font-family:"Impact",sans-serif;letter-spacing:2px}
+#start button,#lose button{
+  padding:1em 2em;font-size:1.2em;border:0;border-radius:8px;
+  background:#6cf;color:#000;cursor:pointer
+}
+#board{display:grid;gap:2px;justify-content:start;margin:40px auto}
+.cell{
+  width:32px;height:32px;display:grid;place-items:center;
+  background:#228b22;border-radius:4px;cursor:pointer;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.4)
+}
+.open{
+  background:#8b4513; /* dirt square */
+  color:#fff;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.6)
+}
+.flag{color:#fd6}
+.mine{color:#f66}
+</style>
+</head>
+<body>
+<div id="start" class="show"><div><h1>Minesweeper</h1><button id="play">▶ Play</button></div></div>
+<div id="lose"><div><h1>YOU LOST</h1><button id="resetBtn">↻ Reset</button></div></div>
+<div id="board"></div>
+<script>
+const [rows,cols,mines]=[16,16,40];let grid=[],started=false,gameOver=false;
+const b=document.getElementById('board'),start=document.getElementById('start'),lose=document.getElementById('lose');
+function idx(r,c){return r*cols+c}
+function neigh(r,c){let a=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;let nr=r+dr,nc=c+dc;if(nr>=0&&nr<rows&&nc>=0&&nc<cols)a.push([nr,nc])}return a}
+function newBoard(){b.innerHTML='';b.style.gridTemplateColumns=`repeat(${cols},32px)`;grid=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){grid.push({r,c,m:false,o:false,f:false,n:0});let el=document.createElement('div');el.className='cell';el.dataset.r=r;el.dataset.c=c;b.appendChild(el)}gameOver=false;started=false;lose.classList.remove('show')}
+function placeMines(sr,sc){let safe=new Set([idx(sr,sc)]);neigh(sr,sc).forEach(([nr,nc])=>safe.add(idx(nr,nc)));let avail=[];for(let i=0;i<rows*cols;i++)if(!safe.has(i))avail.push(i);avail.sort(()=>Math.random()-.5);avail.slice(0,mines).forEach(i=>grid[i].m=true);grid.forEach(c=>{if(!c.m)c.n=neigh(c.r,c.c).filter(([nr,nc])=>grid[idx(nr,nc)].m).length})}
+function reveal(r,c){let cell=grid[idx(r,c)],el=getEl(r,c);if(cell.o||cell.f)return;cell.o=true;el.classList.add('open');if(cell.m){el.textContent='💣';el.classList.add('mine');gameOver=true;lose.classList.add('show');return}if(cell.n){el.textContent=cell.n}else neigh(r,c).forEach(([nr,nc])=>reveal(nr,nc))}
+function getEl(r,c){return b.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`)}
+function flag(r,c){let cell=grid[idx(r,c)],el=getEl(r,c);if(cell.o)return;cell.f=!cell.f;el.textContent=cell.f?'🚩':'';el.classList.toggle('flag',cell.f)}
+b.oncontextmenu=e=>e.preventDefault();
+b.onmousedown=e=>{if(gameOver)return;let r=+e.target.dataset.r,c=+e.target.dataset.c;if(e.button===0){if(!started){placeMines(r,c);started=true}reveal(r,c)}else if(e.button===2)flag(r,c)}
+document.getElementById('play').onclick=()=>{start.classList.remove('show');newBoard()}
+document.getElementById('resetBtn').onclick=()=>{lose.classList.remove('show');newBoard()}
+newBoard();
+</script>
+</body>
+</html>
+
+
